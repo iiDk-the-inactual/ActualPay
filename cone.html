@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASCII Cone</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; }
+  body { display: flex; align-items: center; justify-content: center; }
+  pre { font: 18px/1 "Courier New", monospace; letter-spacing: 0; margin: 0; color: #ff8800; }
+  .w { color: #fff; }
+</style>
+</head>
+<body>
+<pre id="c"></pre>
+<script>
+// 20 rows tall; 40 cols wide because characters are ~2x taller than wide,
+// so the result looks like a 20x20 square.
+const ROWS = 20, COLS = 40;
+const RAMP = " .:-=+*#%@";
+const H = 1.8, R = 0.8;           // cone height / base radius
+const TOP = 1, BASE_Y = TOP - H;  // apex y, cone base y
+const SLAB = 0.18, SW = 1.0;      // base slab thickness / half width
+
+// build surface points: [x,y,z,nx,ny,nz,stripe]
+const pts = [];
+const cn = Math.hypot(H, R);
+for (let i = 0; i <= 60; i++) {
+  const h = i / 60;
+  for (let j = 0; j < 120; j++) {
+    const t = j / 120 * Math.PI * 2, r = h * R;
+    pts.push([r * Math.cos(t), TOP - h * H, r * Math.sin(t),
+              H / cn * Math.cos(t), R / cn, H / cn * Math.sin(t),
+              h > 0.3 && h < 0.45 ? 1 : 0]);
+  }
+}
+const y0 = BASE_Y - SLAB;
+for (let a = 0; a <= 40; a++) for (let b = 0; b <= 40; b++) {
+  const u = -SW + 2 * SW * a / 40, v = -SW + 2 * SW * b / 40;
+  pts.push([u, BASE_Y, v, 0, 1, 0, 0]);
+  pts.push([u, y0, v, 0, -1, 0, 0]);
+}
+for (let a = 0; a <= 40; a++) for (let k = 0; k <= 4; k++) {
+  const u = -SW + 2 * SW * a / 40, y = y0 + SLAB * k / 4;
+  pts.push([u, y, SW, 0, 0, 1, 0], [u, y, -SW, 0, 0, -1, 0],
+           [SW, y, u, 1, 0, 0, 0], [-SW, y, u, -1, 0, 0, 0]);
+}
+
+const L = (() => { const l = [-0.4, 0.6, 0.7], m = Math.hypot(...l); return l.map(x => x / m); })();
+const out = document.getElementById("c");
+const sy = ROWS / 2.9, sx = sy * 2;
+const yOff = (TOP + y0) / 2;
+
+function frame(ms) {
+  const A = ms / 1000 * 1.2, tilt = 0.45;
+  const ca = Math.cos(A), sa = Math.sin(A), ct = Math.cos(tilt), st = Math.sin(tilt);
+  const zb = new Float32Array(ROWS * COLS).fill(-1e9);
+  const ch = new Array(ROWS * COLS).fill(null);
+  const rot = (x, y, z) => {            // spin around Y, then tilt around X
+    const x1 = x * ca + z * sa, z1 = -x * sa + z * ca;
+    return [x1, y * ct - z1 * st, y * st + z1 * ct];
+  };
+  for (const p of pts) {
+    const [x, y, z] = rot(p[0], p[1] - yOff, p[2]);
+    const [nx, ny, nz] = rot(p[3], p[4], p[5]);
+    const c = Math.round(COLS / 2 + x * sx), r = Math.round(ROWS / 2 - y * sy);
+    if (c < 0 || c >= COLS || r < 0 || r >= ROWS) continue;
+    const idx = r * COLS + c;
+    if (z <= zb[idx]) continue;
+    zb[idx] = z;
+    const lum = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
+    ch[idx] = [p[6] ? "#" : RAMP[1 + Math.min(8, Math.floor(lum * 9))], p[6]];
+  }
+  let html = "";
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const e = ch[r * COLS + c];
+      html += !e ? " " : e[1] ? '<span class="w">' + e[0] + "</span>" : e[0];
+    }
+    html += "\n";
+  }
+  out.innerHTML = html;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
