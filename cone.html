@@ -8,7 +8,6 @@
   html, body { margin: 0; height: 100%; background: #111; }
   body { display: flex; align-items: center; justify-content: center; }
   pre { font: 18px/1 "Courier New", monospace; letter-spacing: 0; margin: 0; color: #ff8800; }
-  .w { color: #fff; }
 </style>
 </head>
 <body>
@@ -17,16 +16,16 @@
 // 20 rows tall; 40 cols wide because characters are ~2x taller than wide,
 // so the result looks like a 20x20 square.
 const ROWS = 20, COLS = 40;
-const RAMP = " .:-=+*#%@";
-const H = 1.8, R = 0.8;           // cone height / base radius
+const RAMP = " .:-=+*";
+const H = 3.0, R = 0.8;           // cone height / base radius
 const TOP = 1, BASE_Y = TOP - H;  // apex y, cone base y
 const SLAB = 0.18, SW = 1.0;      // base slab thickness / half width
 
 // build surface points: [x,y,z,nx,ny,nz,stripe]
 const pts = [];
 const cn = Math.hypot(H, R);
-for (let i = 0; i <= 60; i++) {
-  const h = i / 60;
+for (let i = 0; i <= 100; i++) {
+  const h = i / 100;
   for (let j = 0; j < 120; j++) {
     const t = j / 120 * Math.PI * 2, r = h * R;
     pts.push([r * Math.cos(t), TOP - h * H, r * Math.sin(t),
@@ -48,7 +47,7 @@ for (let a = 0; a <= 40; a++) for (let k = 0; k <= 4; k++) {
 
 const L = (() => { const l = [-0.4, 0.6, 0.7], m = Math.hypot(...l); return l.map(x => x / m); })();
 const out = document.getElementById("c");
-const sy = ROWS / 2.9, sx = sy * 2;
+const sy = ROWS / 4.2, sx = sy * 2;
 const yOff = (TOP + y0) / 2;
 
 function frame(ms) {
@@ -69,13 +68,13 @@ function frame(ms) {
     if (z <= zb[idx]) continue;
     zb[idx] = z;
     const lum = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
-    ch[idx] = [p[6] ? "#" : RAMP[1 + Math.min(8, Math.floor(lum * 9))], p[6]];
+    ch[idx] = p[6] ? "@" : RAMP[1 + Math.min(5, Math.floor(lum * 6))];
   }
   let html = "";
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       const e = ch[r * COLS + c];
-      html += !e ? " " : e[1] ? '<span class="w">' + e[0] + "</span>" : e[0];
+      html += e || " ";
     }
     html += "\n";
   }
